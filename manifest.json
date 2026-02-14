@@ -1,0 +1,19 @@
+{
+  "manifest_version": 2,
+  "name": "Copy PDF to Clipboard",
+  "version": "1.1.0",
+  "description": "Adds a Zotero item context-menu command to copy a PDF file object to the system clipboard.",
+  "author": "Local Dev",
+  "icons": {
+    "48": "icons/copy.svg",
+    "96": "icons/copy.svg"
+  },
+  "applications": {
+    "zotero": {
+      "id": "copy-pdf-to-clipboard@esihaj.github.io",
+      "strict_min_version": "8.0",
+      "strict_max_version": "8.*",
+      "update_url": "https://example.org/zotero/copy-pdf-to-clipboard/updates.json"
+    }
+  }
+}
