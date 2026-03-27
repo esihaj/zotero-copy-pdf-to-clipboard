@@ -27,12 +27,24 @@ async function startup() {
   }
 
   Services.wm.addListener(windowListener);
+
+  if (Zotero.Reader && Zotero.Reader.registerEventListener) {
+    Zotero.Reader.registerEventListener("createViewContextMenu", readerContextMenuListener);
+    Zotero.Reader.registerEventListener("createSelectorContextMenu", readerContextMenuListener);
+    Zotero.Reader.registerEventListener("createAnnotationContextMenu", readerContextMenuListener);
+  }
 }
 
 function shutdown(_, reason) {
   if (reason === APP_SHUTDOWN) return;
 
   Services.wm.removeListener(windowListener);
+
+  if (Zotero.Reader && Zotero.Reader.unregisterEventListener) {
+    Zotero.Reader.unregisterEventListener("createViewContextMenu", readerContextMenuListener);
+    Zotero.Reader.unregisterEventListener("createSelectorContextMenu", readerContextMenuListener);
+    Zotero.Reader.unregisterEventListener("createAnnotationContextMenu", readerContextMenuListener);
+  }
 
   for (const [win] of _windowState) {
     detachMenu(win);
@@ -60,6 +72,29 @@ const windowListener = {
     }
   },
   onWindowTitleChange() {}
+};
+
+const readerContextMenuListener = (event) => {
+  const { reader, append } = event;
+  append({
+    label: MENUITEM_LABEL,
+    onCommand: () => {
+      try {
+        const item = Zotero.Items.get(reader.itemID);
+        if (!item) return;
+
+        const selection = resolvePDFFileForItem(item);
+        if (!selection) return;
+
+        copyFileObjectToClipboard(selection.file);
+
+        const win = Zotero.getMainWindow() || Services.wm.getMostRecentWindow(WINDOW_TYPE);
+        showCopiedNotification(win, selection);
+      } catch (e) {
+        Zotero.logError(e);
+      }
+    }
+  });
 };
 
 function isZoteroWindow(win) {
@@ -130,10 +165,16 @@ function resolvePDFFileForItem(item) {
   if (isPDFAttachmentItem(item)) {
     const file = itemToLocalFile(item);
     if (!file) return null;
+    
+    let parentItem = null;
+    try {
+      if (item.parentID) parentItem = Zotero.Items.get(item.parentID);
+    } catch(e) {}
+
     return {
       file,
       pdfTitle: getItemDisplayTitle(item),
-      sourceTitle: null
+      sourceTitle: parentItem ? getItemDisplayTitle(parentItem) : null
     };
   }
 
